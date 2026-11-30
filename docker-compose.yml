@@ -1,0 +1,49 @@
+# Self-hosted production stack for ShipCheck:
+#   langgraph-api (this project) + Postgres (checkpointer) + Redis (queues)
+#
+#   docker compose up --build
+#   → API on http://localhost:2024
+#
+# Enterprise self-hosted requires a LangGraph Platform license key — set it in
+# .env (see .env.example). Without it, use `uv run langgraph dev` for local dev.
+services:
+  langgraph-api:
+    build: .
+    ports:
+      - "2024:2024"
+    env_file: .env
+    environment:
+      REDIS_URI: redis://redis:6379
+      DATABASE_URI: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+      POSTGRES_URI: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      # LANGSMITH_LICENSE_KEY: ${LANGSMITH_LICENSE_KEY:-}  # enterprise self-hosted
+    depends_on:
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

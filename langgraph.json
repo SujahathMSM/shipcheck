@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "shipcheck": "shipcheck.graph:graph"
+  },
+  "env": ".env"
+}
