@@ -19,6 +19,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "langgraph-cli[inmem]>=0.4.44",
+    "langgraph-api>=0.19.2",
 ]
 
 [build-system]
