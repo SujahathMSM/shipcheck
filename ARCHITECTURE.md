@@ -14,7 +14,7 @@ flowchart LR
         tests[tests agent]:::par
         breaking[breaking agent]:::par
     end
-    spec --> critic[critic agent<br/>adversarial review of findings]
+    spec --> critic[critic agent<br/>tool-calling verification of findings]
     critic --> report[report agent<br/>markdown report + rule-based recommendation]
     report --> gate{human_gate<br/>interrupt: ship?}
     gate -->|resume: decision| END((END))
@@ -31,6 +31,14 @@ flowchart LR
   deterministic functions of tool evidence (any critical/high finding →
   `no-ship`), so behavior is reproducible and testable; the LLM only writes
   prose. `SHIPCHECK_FAKE_MODEL=1` runs everything offline.
+- **Tool-calling critic with guardrails** (`agents/critic.py`,
+  `tools/critic_tools.py`): the critic decides which tools to call to verify
+  findings. Tools are bound to the repo under review, reject path escapes and
+  `.git` access, truncate output, and the loop is capped at 6 model turns.
+  Unknown tools are refused. Every call is recorded in `critic_tool_calls`.
+  The critic can add notes but cannot change the rule-based verdict.
+- **Model routing** (`llm.py`): small model for specialists, larger model for
+  the critic, overridable per role via env vars.
 - **Human-in-the-loop** (`agents/gate.py`): `interrupt()` pauses the run at the
   gate; the checkpoint (in-memory in dev, Postgres in the Docker/Cloud stack)
   makes the resume survive restarts. The human can override the recommendation.

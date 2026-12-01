@@ -46,6 +46,8 @@ def render_report(state: ShipCheckState, recommendation: str) -> str:
         "",
         state.get("critic_notes", "") or "n/a",
         "",
+        f"_Critic verified with {len(state.get('critic_tool_calls', []))} tool call(s)._",
+        "",
     ]
     return "\n".join(lines)
 

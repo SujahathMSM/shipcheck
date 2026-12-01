@@ -42,6 +42,7 @@ class ShipCheckState(TypedDict, total=False):
     # ---- agent outputs ----
     findings: Annotated[list[Finding], _concat]
     critic_notes: str
+    critic_tool_calls: Annotated[list[dict[str, Any]], _concat]  # audit trail
     report: str
     verdict: Literal["ship", "no-ship"]
     human_decision: str

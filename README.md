@@ -57,11 +57,18 @@ CI (`.github/workflows/ci.yml`) runs pytest + the eval on every push.
 2. `ingest` collects diff, commit log, pytest output, secret-scan hits,
    breaking-change candidates (deterministic tools in `tools/repo_tools.py`).
 3. `specialists` subgraph runs security / tests / breaking in parallel (`Send`).
-4. `critic` red-teams the findings; `report` renders markdown + a rule-based
+4. `critic` is a tool-calling agent: it plans its own checks and calls
+   read-only, repo-scoped tools (`read_file`, `list_changed_files`,
+   `file_diff`, `search_repo`) to verify the findings, capped at 6 steps,
+   with every tool call stored in `critic_tool_calls` for the audit trail; `report` renders markdown + a rule-based
    recommendation (any critical/high finding → `no-ship`).
 5. `human_gate` interrupts; resume with `{"decision": "ship" | "no-ship"}` —
    the human can override the recommendation either way.
 
-LLM calls (Mistral via `langchain-mistralai`) only write narrative prose;
+**Model routing:** specialists use a small model (`SHIPCHECK_MODEL_SPECIALIST`,
+default `mistral-small-latest`); the tool-calling critic uses a larger one
+(`SHIPCHECK_MODEL_CRITIC`, default `mistral-large-latest`).
+
+LLM calls (Mistral via `langchain-mistralai`) never decide the verdict;
 verdicts are rule-based over tool evidence, so tests run offline with
 `SHIPCHECK_FAKE_MODEL=1`.
