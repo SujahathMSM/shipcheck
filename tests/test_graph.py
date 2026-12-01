@@ -55,3 +55,11 @@ def test_state_checkpointed_across_invoke(clean_repo):
     assert state.next == ("human_gate",)  # paused exactly at the gate
     final = g.invoke(Command(resume={"decision": "ship"}), config=cfg)
     assert final["verdict"] == "ship"
+
+
+def test_missing_repo_path_gives_clear_error():
+    import pytest
+
+    g = build_graph(checkpointer=InMemorySaver())
+    with pytest.raises(ValueError, match="repo_path is required"):
+        g.invoke({}, config={"configurable": {"thread_id": "no-input"}})

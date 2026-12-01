@@ -25,8 +25,9 @@ def _content(m: object) -> str:
     return str(getattr(m, "content", m))
 
 
-def _stream(client, thread_id: str, **kwargs) -> str:
+def _stream(client, thread_id: str, seen: set | None = None, **kwargs) -> str:
     """Stream a run; returns 'interrupted' if the human gate fires."""
+    seen = seen if seen is not None else set()
     for chunk in client.runs.stream(
         thread_id, "shipcheck", stream_mode=["updates", "messages-tuple"], **kwargs
     ):
@@ -37,12 +38,17 @@ def _stream(client, thread_id: str, **kwargs) -> str:
                 print("\n=== HUMAN APPROVAL REQUIRED ===")
                 print(f"recommendation: {payload['recommendation']}")
                 print(f"findings: {len(payload['findings'])}")
-                print(payload["report"][:2000])
+                print(payload["report"])
                 return "interrupted"
             for node, update in (data or {}).items():
                 msgs = update.get("messages", []) if isinstance(update, dict) else []
                 for m in msgs:
-                    print(f"  [{node}] {_s(_content(m))}")
+                    mid = m.get("id") if isinstance(m, dict) else getattr(m, "id", None)
+                    if mid and mid in seen:
+                        continue
+                    if mid:
+                        seen.add(mid)
+                    print(f"  {_s(_content(m))}")
         elif event == "messages-tuple":
             msg, meta = data
             content = _content(msg)
@@ -65,8 +71,9 @@ def main() -> int:
     tid = thread["thread_id"]
     print(f"thread: {tid}")
 
+    seen: set = set()
     status = _stream(
-        client, tid, input={"repo_path": args.repo, "base_ref": args.base}
+        client, tid, seen, input={"repo_path": args.repo, "base_ref": args.base}
     )
     if status == "interrupted":
         decision = args.approve
@@ -76,7 +83,7 @@ def main() -> int:
                 return 2
             decision = input("approve ship? [ship/no-ship]: ").strip()
         print(f"\nresuming with decision={decision}")
-        status = _stream(client, tid, command={"resume": {"decision": decision}})
+        status = _stream(client, tid, seen, command={"resume": {"decision": decision}})
 
     state = client.threads.get_state(tid)
     verdict = state.get("values", {}).get("verdict")

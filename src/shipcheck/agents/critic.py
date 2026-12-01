@@ -19,7 +19,7 @@ import json
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from ..llm import get_model
+from ..llm import get_model, text_of
 from ..state import Finding, ShipCheckState
 from ..tools.critic_tools import make_critic_tools
 
@@ -34,6 +34,12 @@ SYSTEM_PROMPT = (
 )
 
 
+FINALIZE_PROMPT = (
+    "Tool budget exhausted. Do not call any more tools. Using only the evidence "
+    "gathered above, give your final review now."
+)
+
+
 def _run_tool_loop(model, tools, messages: list) -> tuple[str, list[dict]]:
     by_name = {t.name: t for t in tools}
     audit: list[dict] = []
@@ -43,7 +49,7 @@ def _run_tool_loop(model, tools, messages: list) -> tuple[str, list[dict]]:
         messages.append(reply)
         calls = getattr(reply, "tool_calls", None) or []
         if not calls:
-            return str(reply.content), audit
+            return text_of(reply.content), audit
         for call in calls:
             tool = by_name.get(call["name"])
             if tool is None:
@@ -55,7 +61,17 @@ def _run_tool_loop(model, tools, messages: list) -> tuple[str, list[dict]]:
                     result = f"[tool error] {exc}"
             audit.append({"tool": call["name"], "args": call["args"], "result": result[:300]})
             messages.append(ToolMessage(content=result, tool_call_id=call["id"]))
-    return f"[critic stopped after {MAX_CRITIC_STEPS} steps]", audit
+
+    # Step budget used up: force a final answer from the evidence gathered so far.
+    messages.append(HumanMessage(content=FINALIZE_PROMPT))
+    try:
+        final_model = model.bind_tools(tools, tool_choice="none")
+    except Exception:  # model without tool_choice support
+        final_model = bound
+    reply = final_model.invoke(messages)
+    if getattr(reply, "tool_calls", None):
+        return f"[critic stopped after {MAX_CRITIC_STEPS} steps without a conclusion]", audit
+    return text_of(reply.content), audit
 
 
 def critic_node(state: ShipCheckState) -> dict:

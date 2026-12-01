@@ -46,7 +46,7 @@ def _make_repo(name: str, dirty: bool) -> Path:
             encoding="utf-8",
         )
         _git(repo, "add", ".")
-        _git(repo, "commit", "-m", "refactor + config (BREAKING CHANGE marker absent)")
+        _git(repo, "commit", "-m", "refactor tests + add config")
     else:
         (repo / "app.py").write_text(
             "def add(a, b):\n    return a + b\n\ndef sub(a, b):\n    return a - b\n",

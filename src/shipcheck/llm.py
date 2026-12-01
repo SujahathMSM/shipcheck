@@ -74,9 +74,29 @@ def get_model(role: Role = "specialist") -> BaseChatModel:
     return ChatMistralAI(model=model_name_for(role), temperature=0)
 
 
+def text_of(content: Any) -> str:
+    """Return only the answer text from a model reply.
+
+    Reasoning models (e.g. Mistral Magistral / large) return a list of content
+    blocks such as {"type": "thinking", ...} and {"type": "text", "text": ...}.
+    Keep the text blocks and drop the hidden reasoning.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("type") == "text":
+                parts.append(str(block.get("text", "")))
+        return "\n".join(p for p in parts if p).strip()
+    return str(content)
+
+
 def review(prompt: str, role: Role = "specialist") -> str:
     """One-shot LLM review call with a graceful fallback."""
     try:
-        return str(get_model(role).invoke([HumanMessage(content=prompt)]).content)
+        return text_of(get_model(role).invoke([HumanMessage(content=prompt)]).content)
     except Exception as exc:  # never let prose generation break the pipeline
         return f"[llm unavailable: {exc}]"

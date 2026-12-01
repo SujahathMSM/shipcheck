@@ -44,3 +44,8 @@ def test_detect_breaking_changes_signature():
 def test_detect_breaking_changes_marker():
     changes = detect_breaking_changes("", "abc BREAKING CHANGE: drop v1 API")
     assert any("BREAKING CHANGE" in c for c in changes)
+
+
+def test_breaking_marker_needs_conventional_form():
+    # Prose that merely mentions the words is not a marker.
+    assert detect_breaking_changes("", "abc refactor (BREAKING CHANGE marker absent)") == []

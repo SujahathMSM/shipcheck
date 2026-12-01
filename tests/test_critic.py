@@ -58,7 +58,17 @@ def test_critic_loop_is_capped(clean_repo, monkeypatch):
     monkeypatch.setattr(critic_mod, "get_model", lambda role="critic": looping)
     out = critic_mod.critic_node({"repo_path": clean_repo, "findings": [{"agent": "tests"}]})
     assert len(out["critic_tool_calls"]) == critic_mod.MAX_CRITIC_STEPS
-    assert "stopped after" in out["critic_notes"]
+    assert "stopped after" in out["critic_notes"]  # model ignored the finalize request
+
+
+def test_critic_finalizes_after_step_budget(clean_repo, monkeypatch):
+    script = [_tool_call("list_changed_files", {}, f"c{i}") for i in range(critic_mod.MAX_CRITIC_STEPS)]
+    script.append(AIMessage(content="Final review: sub() has no test."))
+    model = ScriptedModel(script=script)
+    monkeypatch.setattr(critic_mod, "get_model", lambda role="critic": model)
+    out = critic_mod.critic_node({"repo_path": clean_repo, "findings": [{"agent": "tests"}]})
+    assert len(out["critic_tool_calls"]) == critic_mod.MAX_CRITIC_STEPS
+    assert out["critic_notes"] == "Final review: sub() has no test."
 
 
 def test_critic_unknown_tool_is_blocked(clean_repo, monkeypatch):
@@ -85,3 +95,20 @@ def test_model_routing(monkeypatch):
     assert model_name_for("critic") == "mistral-large-latest"
     monkeypatch.setenv("SHIPCHECK_MODEL_CRITIC", "mistral-medium-latest")
     assert model_name_for("critic") == "mistral-medium-latest"
+
+
+def test_text_of_drops_thinking_blocks():
+    from shipcheck.llm import text_of
+
+    content = [
+        {"type": "thinking", "thinking": [{"type": "text", "text": "hidden reasoning"}]},
+        {"type": "text", "text": "Final answer."},
+    ]
+    assert text_of(content) == "Final answer."
+    assert text_of("plain") == "plain"
+
+
+def test_commit_log_tool(dirty_repo):
+    tools = {t.name: t for t in make_critic_tools(dirty_repo)}
+    out = tools["commit_log"].invoke({"n": 5})
+    assert "regression + committed key" in out

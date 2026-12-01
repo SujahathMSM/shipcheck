@@ -8,7 +8,9 @@ from ..tools.repo_tools import collect_repo_evidence
 
 
 def ingest_node(state: ShipCheckState) -> dict:
-    repo = state["repo_path"]
+    repo = state.get("repo_path")
+    if not repo:
+        raise ValueError("repo_path is required, e.g. {'repo_path': 'fixtures/repo-dirty', 'base_ref': 'HEAD~1'}")
     base = state.get("base_ref") or "HEAD~1"
     ev = collect_repo_evidence(repo, base)
     return {

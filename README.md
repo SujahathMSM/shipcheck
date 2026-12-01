@@ -59,7 +59,7 @@ CI (`.github/workflows/ci.yml`) runs pytest + the eval on every push.
 3. `specialists` subgraph runs security / tests / breaking in parallel (`Send`).
 4. `critic` is a tool-calling agent: it plans its own checks and calls
    read-only, repo-scoped tools (`read_file`, `list_changed_files`,
-   `file_diff`, `search_repo`) to verify the findings, capped at 6 steps,
+   `file_diff`, `search_repo`, `commit_log`) to verify the findings, capped at 6 steps,
    with every tool call stored in `critic_tool_calls` for the audit trail; `report` renders markdown + a rule-based
    recommendation (any critical/high finding → `no-ship`).
 5. `human_gate` interrupts; resume with `{"decision": "ship" | "no-ship"}` —

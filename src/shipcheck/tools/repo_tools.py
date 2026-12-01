@@ -91,7 +91,7 @@ def parse_test_failures(test_output: str) -> list[str]:
 def detect_breaking_changes(diff: str, commit_log: str) -> list[str]:
     """Heuristic breaking-change detection over a unified diff + commit log."""
     changes: list[str] = []
-    if re.search(r"BREAKING[ -]CHANGE", commit_log, re.I):
+    if re.search(r"BREAKING[ -]CHANGE:", commit_log):  # Conventional Commits footer/marker
         changes.append("Commit log contains a BREAKING CHANGE marker")
 
     removed: dict[str, str] = {}

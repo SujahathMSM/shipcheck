@@ -71,6 +71,15 @@ def make_critic_tools(repo_path: str, base_ref: str = "HEAD~1") -> list[BaseTool
         )
         return _clip((out.stdout or out.stderr).strip() or f"[no diff for {path}]")
 
+    def commit_log(n: int = 10) -> str:
+        """Show the last n commit messages (subject and body), newest first. n is capped at 50."""
+        n = max(1, min(int(n), 50))
+        out = subprocess.run(
+            ["git", "log", f"-{n}", "--format=%h %s%n%b"],
+            cwd=repo, capture_output=True, text=True, timeout=30,
+        )
+        return _clip((out.stdout or out.stderr).strip() or "[no commits]")
+
     def search_repo(pattern: str) -> str:
         """Search tracked files for a regex pattern. Returns matching lines as path:line:text."""
         try:
@@ -88,4 +97,5 @@ def make_critic_tools(repo_path: str, base_ref: str = "HEAD~1") -> list[BaseTool
         StructuredTool.from_function(list_changed_files),
         StructuredTool.from_function(file_diff),
         StructuredTool.from_function(search_repo),
+        StructuredTool.from_function(commit_log),
     ]

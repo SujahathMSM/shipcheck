@@ -39,7 +39,7 @@ def security_node(state: ShipCheckState) -> dict:
     note = review(
         "You are a security reviewer. Diff excerpt and scan hits:\n"
         f"{json.dumps(state.get('scan_hits', []), indent=2)}\n"
-        "Summarize the risk in 2 sentences. If no hits, say the diff looks clean."
+        "Summarize the risk in at most 2 sentences. Answer only about the hits above; do not describe hypothetical cases."
     )
     return {
         "findings": findings,
@@ -52,7 +52,7 @@ def test_node(state: ShipCheckState) -> dict:
     out = state.get("test_output", "")
     m_pass = re.search(r"(\d+) passed", out)
     m_fail = re.search(r"(\d+) failed", out)
-    passed = m_pass.group(1) if m_pass else "?"
+    passed = m_pass.group(1) if m_pass else ("0" if m_fail else "?")
     failed = m_fail.group(1) if m_fail else "0"
 
     findings: list[Finding] = []
