@@ -63,3 +63,13 @@ def test_missing_repo_path_gives_clear_error():
     g = build_graph(checkpointer=InMemorySaver())
     with pytest.raises(ValueError, match="repo_path is required"):
         g.invoke({}, config={"configurable": {"thread_id": "no-input"}})
+
+
+def test_known_example_key_is_low_severity():
+    from shipcheck.agents.specialists import security_node
+
+    out = security_node({"scan_hits": [
+        {"pattern": "AWS access key ID", "line_no": 1, "excerpt": "+K = 'AKIAIOSFODNN7EXAMPLE'", "known_example": True},
+        {"pattern": "AWS access key ID", "line_no": 2, "excerpt": "+K = 'AKIA1234567890ABCDEF'", "known_example": False},
+    ]})
+    assert [f["severity"] for f in out["findings"]] == ["low", "high"]

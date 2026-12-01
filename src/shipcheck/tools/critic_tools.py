@@ -55,7 +55,7 @@ def make_critic_tools(repo_path: str, base_ref: str = "HEAD~1") -> list[BaseTool
         """List files changed between the base ref and HEAD."""
         out = subprocess.run(
             ["git", "diff", "--name-only", f"{base_ref}...HEAD"],
-            cwd=repo, capture_output=True, text=True, timeout=30,
+            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
         )
         return _clip((out.stdout or out.stderr).strip() or "[no changed files]")
 
@@ -67,7 +67,7 @@ def make_critic_tools(repo_path: str, base_ref: str = "HEAD~1") -> list[BaseTool
             return f"[guardrail] {exc}"
         out = subprocess.run(
             ["git", "diff", f"{base_ref}...HEAD", "--", path],
-            cwd=repo, capture_output=True, text=True, timeout=30,
+            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
         )
         return _clip((out.stdout or out.stderr).strip() or f"[no diff for {path}]")
 
@@ -76,7 +76,7 @@ def make_critic_tools(repo_path: str, base_ref: str = "HEAD~1") -> list[BaseTool
         n = max(1, min(int(n), 50))
         out = subprocess.run(
             ["git", "log", f"-{n}", "--format=%h %s%n%b"],
-            cwd=repo, capture_output=True, text=True, timeout=30,
+            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
         )
         return _clip((out.stdout or out.stderr).strip() or "[no commits]")
 
@@ -88,7 +88,7 @@ def make_critic_tools(repo_path: str, base_ref: str = "HEAD~1") -> list[BaseTool
             return f"[invalid regex] {exc}"
         out = subprocess.run(
             ["git", "grep", "-n", "-E", "-e", pattern],
-            cwd=repo, capture_output=True, text=True, timeout=30,
+            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
         )
         return _clip(out.stdout.strip() or "[no matches]")
 

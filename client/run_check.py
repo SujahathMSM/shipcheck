@@ -32,6 +32,9 @@ def _stream(client, thread_id: str, seen: set | None = None, **kwargs) -> str:
         thread_id, "shipcheck", stream_mode=["updates", "messages-tuple"], **kwargs
     ):
         event, data = chunk.event, chunk.data
+        if event == "error":
+            print(f"\n=== SERVER ERROR ===\n{_s(data)}", file=sys.stderr)
+            return "error"
         if event == "updates":
             if isinstance(data, dict) and "__interrupt__" in data:
                 payload = data["__interrupt__"][0]["value"]
@@ -84,6 +87,10 @@ def main() -> int:
             decision = input("approve ship? [ship/no-ship]: ").strip()
         print(f"\nresuming with decision={decision}")
         status = _stream(client, tid, seen, command={"resume": {"decision": decision}})
+
+    if status == "error":
+        print("run failed on the server; see the error above and the server terminal", file=sys.stderr)
+        return 1
 
     state = client.threads.get_state(tid)
     verdict = state.get("values", {}).get("verdict")

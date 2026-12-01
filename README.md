@@ -11,7 +11,7 @@ Point it at a git repo. Parallel specialist agents review the latest changes, a 
 ![LangGraph](https://img.shields.io/badge/LangGraph-multi--agent-1C3C3C?logo=langchain&logoColor=white)
 ![Mistral](https://img.shields.io/badge/LLM-Mistral-FA520F)
 ![LangSmith](https://img.shields.io/badge/tracing-LangSmith-1C3C3C)
-![Tests](https://img.shields.io/badge/tests-19%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-28%20passing-brightgreen)
 
 <img src="docs/demo.gif" alt="ShipCheck demo: a run on a repo with a committed key and a failing test" width="900">
 
@@ -32,7 +32,7 @@ Point it at a git repo. Parallel specialist agents review the latest changes, a 
 | 🙋 **Human in the loop** | `interrupt()` pauses at an approval gate; the human can override either way. Checkpointed state (Postgres in Docker) survives restarts. |
 | 🧾 **Audit trail** | Every agent message, critic tool call, report and decision is stored on the thread. |
 | 🔀 **Model routing** | Small model for the specialists, larger model for the critic, configurable per role. |
-| 📈 **Observability & evals** | LangSmith tracing, 19 tests (incl. checkpoint/resume), a fixture-based verdict eval, CI on every push. |
+| 📈 **Observability & evals** | LangSmith tracing, 28 tests (incl. checkpoint/resume), a fixture-based verdict eval, CI on every push. |
 
 ## 🗺️ How it works
 
@@ -128,7 +128,7 @@ Traces go to LangSmith when `LANGSMITH_TRACING=true`. Model routing and the crit
 ```bash
 uv sync --group dev
 uv run python scripts/make_fixture_repos.py   # demo repos: repo-clean and repo-dirty
-uv run pytest -q                              # 19 tests, offline (fake model)
+uv run pytest -q                              # 28 tests, offline (fake model)
 uv run python evals/eval_shipcheck.py         # verdict eval over the fixtures
 ```
 

@@ -26,6 +26,17 @@ _SEVERITY_BY_PATTERN = {
 def security_node(state: ShipCheckState) -> dict:
     findings: list[Finding] = []
     for hit in state.get("scan_hits", []):
+        if hit.get("known_example"):
+            findings.append(
+                {
+                    "agent": "security",
+                    "severity": "low",
+                    "title": f"Documented example credential: {hit['pattern']}",
+                    "detail": "Matches a vendor's published example key, not a live secret. No rotation needed; remove it from shipped code anyway.",
+                    "evidence": hit["excerpt"],
+                }
+            )
+            continue
         sev = _SEVERITY_BY_PATTERN.get(hit["pattern"], "medium")
         findings.append(
             {
